@@ -49,8 +49,12 @@ const Parser = struct{
   }
 
   fn parse(self: *Parser) !*ast.Expr{
-    const lhs = try self.parse_primitive();
+    const lhs = try self.parse_expr();
+    return lhs;
+  }
 
+  fn parse_expr(self: *Parser) !*ast.Expr{
+    const lhs = try self.parse_primitive();
 
     //switch(self.current_kind()){
     //  .Plus => {
