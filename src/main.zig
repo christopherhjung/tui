@@ -1,6 +1,6 @@
 const std = @import("std");
 const tut = @import("tut");
-const ast = @import("ast");
+const ast = @import("ast.zig");
 const Lexer = @import("lexer.zig").Lexer;
 const TokenKind = @import("token.zig").TokenKind;
 const Token = @import("token.zig").Token;
@@ -8,10 +8,13 @@ const Span = @import("token.zig").Span;
 
 const Parser = struct{
   lexer: *Lexer,
+  allocator: std.mem.Allocator,
   tokens: [4]Token,
   idx: u32,
-  fn new(lexer: *Lexer) Parser{
+
+  fn new(lexer: *Lexer, allocator: std.mem.Allocator) Parser{
     return Parser{
+      .allocator = allocator,
       .lexer = lexer,
       .tokens = undefined,
       .idx = 0
@@ -26,26 +29,68 @@ const Parser = struct{
     return self.at(0);
   }
 
+  fn current_kind(self: *Parser) TokenKind{
+    return self.current().kind;
+  }
+
   fn advance(self: *Parser) void{
+    while(true){
+      const token = self.lexer.next();
+      switch(token.kind){
+        .Whitespace, .Comment, .Doc => continue,
+        else => {
+          self.tokens[self.idx & 3] = token;
+          break;
+        }
+      }
+    }
+
     self.idx += 1;
   }
 
-  fn parse(self: *Parser) void{
-    _ = self;
+  fn parse(self: *Parser) !*ast.Expr{
+    const lhs = try self.parse_primitive();
+
+
+    //switch(self.current_kind()){
+    //  .Plus => {
+
+    //  }
+    //}
+
+    return lhs;
   }
 
-  fn parse_primitive() *ast.Expr{
-    return undefined;
+  fn parse_primitive(self: *Parser) !*ast.Expr{
+    const expr = try self.allocator.create(ast.Expr);
+
+    switch(self.current_kind()){
+      .Number => {
+        self.advance();
+        expr.* = ast.Expr{
+          .lit = ast.Lit{
+            .int = 9
+          }
+        };
+      },
+      else => {}
+    }
+
+    return expr;
   }
 };
 
 pub fn main() !void {
   const source = "let a = 9 - 1 * hello";
 
-  var lexer = Lexer.new(@ptrCast(source));
-  var parser = Parser.new(&lexer);
+  var arena: std.heap.ArenaAllocator = .init(std.heap.page_allocator);
+  defer arena.deinit();
+  const allocator = arena.allocator();
 
-  _ = parser.parse();
+  var lexer = Lexer.new(@ptrCast(source));
+  var parser = Parser.new(&lexer, allocator);
+
+  _ = try parser.parse();
 
   while(true){
     const token = lexer.next();

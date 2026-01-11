@@ -1,24 +1,24 @@
 
-const LitKind = enum{
+pub const LitKind = enum{
   int,
   string
 };
 
-const Lit = union(LitKind){
+pub const Lit = union(LitKind){
   int: u64,
   string: [*]u8
 };
 
-const ExprKind = enum{
+pub const ExprKind = enum{
   infix,
   lit
 };
 
-const Expr = union(ExprKind){
+pub const Expr = union(ExprKind){
   infix: struct{*Expr, *Expr},
   lit: Lit
 };
 
-const Module = struct{
+pub const Module = struct{
 
 };
